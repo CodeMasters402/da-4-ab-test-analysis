@@ -1,0 +1,18 @@
+import streamlit as st
+from src.analysis import load, analyse, required_sample_size, achieved_power
+st.set_page_config(page_title="A/B Test Analysis", layout="wide")
+st.title("Marketing A/B Test Analysis")
+df = load(); r = analyse(df)
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Ad conversion", f"{r['p1']:.2%}", f"n={r['n_ad']:,}")
+c2.metric("PSA conversion", f"{r['p2']:.2%}", f"n={r['n_psa']:,}")
+c3.metric("Relative lift", f"{r['relative_lift']:+.1%}")
+c4.metric("p-value", f"{r['p_value']:.2e}")
+st.write(f"Difference {r['diff']:+.3%} (95% CI {r['ci_low']:+.3%} to {r['ci_high']:+.3%}), z={r['z']:.2f}")
+st.subheader("Conversion by most-ads day")
+st.bar_chart(df.groupby(["most_ads_day", "test_group"])["converted"].mean().unstack())
+st.subheader("Sample-size calculator")
+base = st.number_input("Baseline rate", 0.001, 0.5, float(r["p2"]), format="%.4f")
+mde = st.number_input("Minimum detectable effect (absolute)", 0.0001, 0.1, 0.002, format="%.4f")
+st.write(f"Required per group (80% power): {required_sample_size(base, mde):,}")
+st.write(f"Achieved power at current PSA n: {achieved_power(base, mde, r['n_psa']):.1%}")
